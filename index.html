@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OdoCare — Vehicle Maintenance Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="glass-card header-bar">
+      <div class="brand">
+        <div class="logo-badge">OC</div>
+        <div>
+          <h1>OdoCare</h1>
+          <p class="subtitle">Smart Vehicle Maintenance Tracker</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <select id="vehicleSelect" class="select-input" aria-label="Pilih Kendaraan"></select>
+        <button id="btnAddVehicle" class="btn btn-outline">+ Kendaraan</button>
+        <button id="btnExportData" class="btn btn-ghost" title="Backup JSON">Export</button>
+      </div>
+    </header>
+
+    <!-- Vehicle Hero & Odometer Control -->
+    <section class="glass-card hero-section">
+      <div class="vehicle-info">
+        <span id="vehicleTypeBadge" class="type-badge">MOTOR</span>
+        <h2 id="vehicleNameTitle">Honda Vario 125</h2>
+        <p id="vehiclePlateText" class="muted">AB 1234 XY • Rata-rata: <strong id="dailyAvgText">35 km/hari</strong></p>
+      </div>
+
+      <div class="odometer-box">
+        <label class="odo-label">ODOMETER SAAT INI (KM)</label>
+        <div class="odo-display-row">
+          <span id="currentOdoDisplay" class="odo-number">18,450</span>
+          <span class="odo-unit">km</span>
+        </div>
+        <div class="quick-odo-buttons">
+          <button class="btn-chip" data-add="25">+25 km</button>
+          <button class="btn-chip" data-add="50">+50 km</button>
+          <button class="btn-chip" data-add="100">+100 km</button>
+          <button id="btnCustomOdo" class="btn btn-primary btn-sm">Update KM</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary Metrics -->
+    <section class="stats-grid">
+      <div class="glass-card stat-card">
+        <span class="stat-label">Wajib Ganti (Overdue)</span>
+        <strong id="statOverdue" class="stat-value text-danger">0 Part</strong>
+      </div>
+      <div class="glass-card stat-card">
+        <span class="stat-label">Segera Ganti (&ge;80%)</span>
+        <strong id="statWarning" class="stat-value text-warning">0 Part</strong>
+      </div>
+      <div class="glass-card stat-card">
+        <span class="stat-label">Estimasi Budget Terdekat</span>
+        <strong id="statEstBudget" class="stat-value text-emerald">Rp 0</strong>
+      </div>
+      <div class="glass-card stat-card">
+        <span class="stat-label">Total Pengeluaran Servis</span>
+        <strong id="statTotalSpent" class="stat-value">Rp 0</strong>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-bar">
+      <button class="tab-btn active" data-tab="partsTab">Status Sparepart</button>
+      <button class="tab-btn" data-tab="logsTab">Riwayat Servis</button>
+      <button id="btnAddPart" class="btn btn-primary btn-sm ml-auto">+ Tambah Part</button>
+    </nav>
+
+    <!-- Tab 1: Parts Tracker -->
+    <main id="partsTab" class="tab-content active">
+      <div id="partsGrid" class="parts-grid"></div>
+    </main>
+
+    <!-- Tab 2: Service Logs -->
+    <section id="logsTab" class="tab-content">
+      <div class="glass-card table-wrapper">
+        <table class="logs-table">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Komponen</th>
+              <th>KM Ganti</th>
+              <th>Biaya</th>
+              <th>Merek / Catatan</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Update Custom Odometer -->
+  <div id="odoModal" class="modal-backdrop hidden">
+    <div class="glass-card modal-box">
+      <h3>Perbarui Odometer</h3>
+      <p class="muted">Masukkan angka kilometer terbaru pada speedometer.</p>
+      <form id="odoForm">
+        <div class="form-group">
+          <label>Kilometer Baru (km)</label>
+          <input type="number" id="inputNewOdo" required min="0" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost close-modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan KM</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Catat Penggantian Sparepart -->
+  <div id="replaceModal" class="modal-backdrop hidden">
+    <div class="glass-card modal-box">
+      <h3>Catat Penggantian Part</h3>
+      <p id="replacePartSubtitle" class="muted">Reset siklus pemakaian komponen.</p>
+      <form id="replaceForm">
+        <input type="hidden" id="replacePartId" />
+        <div class="form-group">
+          <label>KM Saat Penggantian</label>
+          <input type="number" id="inputReplaceKm" required min="0" />
+        </div>
+        <div class="form-group">
+          <label>Tanggal Penggantian</label>
+          <input type="date" id="inputReplaceDate" required />
+        </div>
+        <div class="form-group">
+          <label>Biaya Penggantian (Rp)</label>
+          <input type="number" id="inputReplaceCost" placeholder="Contoh: 65000" min="0" value="0" />
+        </div>
+        <div class="form-group">
+          <label>Merek Part / Catatan Bengkel</label>
+          <input type="text" id="inputReplaceNotes" placeholder="Contoh: Motul Scooter LE 10W-40" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost close-modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Reset 0%</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Kendaraan -->
+  <div id="vehicleModal" class="modal-backdrop hidden">
+    <div class="glass-card modal-box">
+      <h3>Tambah Kendaraan Baru</h3>
+      <p class="muted">Daftar sparepart standar akan dibuat otomatis sesuai jenis kendaraan.</p>
+      <form id="vehicleForm">
+        <div class="form-group">
+          <label>Nama Kendaraan</label>
+          <input type="text" id="inputVehName" placeholder="Contoh: Toyota Avanza / Vario 125" required />
+        </div>
+        <div class="form-group">
+          <label>Jenis Kendaraan</label>
+          <select id="inputVehType">
+            <option value="motor_matic">Motor Matic</option>
+            <option value="motor_manual">Motor Bebek / Sport</option>
+            <option value="mobil">Mobil</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Plat Nomor</label>
+          <input type="text" id="inputVehPlate" placeholder="Contoh: AB 1234 XY" />
+        </div>
+        <div class="form-group">
+          <label>Odometer Saat Ini (km)</label>
+          <input type="number" id="inputVehOdo" required min="0" value="0" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost close-modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Buat Kendaraan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Tambah Custom Part -->
+  <div id="addPartModal" class="modal-backdrop hidden">
+    <div class="glass-card modal-box">
+      <h3>Tambah Komponen Custom</h3>
+      <form id="addPartForm">
+        <div class="form-group">
+          <label>Nama Sparepart</label>
+          <input type="text" id="inputPartName" placeholder="Contoh: Minyak Rem / Filter Kabin" required />
+        </div>
+        <div class="form-group">
+          <label>Interval Penggantian (km)</label>
+          <input type="number" id="inputPartInterval" placeholder="Contoh: 10000" required min="100" />
+        </div>
+        <div class="form-group">
+          <label>Terakhir Diganti pada KM</label>
+          <input type="number" id="inputPartLastKm" required min="0" />
+        </div>
+        <div class="form-group">
+          <label>Estimasi Biaya (Rp)</label>
+          <input type="number" id="inputPartEstCost" value="50000" min="0" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost close-modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Tambahkan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="presets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
